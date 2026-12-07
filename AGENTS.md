@@ -8,7 +8,7 @@ Shared engineering instructions for `ledgerbench` (loaded natively by Google Ant
 
 ## Repository Map
 
-- `src/ledgerbench/models.py`: Dataclasses for `Tenant`, `Plan`, `PriceTier`, `UsageEvent`, `Invoice`, `InvoiceLine`, `LedgerEntry`, `WebhookEndpoint`, `WebhookDelivery`.
+- `src/ledgerbench/models.py`: Domain dataclasses (`Tenant`, `Plan`, `PriceTier`, `UsageEvent`, `Invoice`, `InvoiceLine`, `LedgerEntry`, `WebhookEndpoint`, `WebhookDelivery`).
 - `src/ledgerbench/db.py`: SQLite connection factory (`get_connection`) and schema bootstrap (`init_db`).
 - `src/ledgerbench/seed.py`: Deterministic dataset generator (`generate_dataset`).
 - `src/ledgerbench/validator.py`: Invoice schema and checksum validator (`python -m ledgerbench.validator`).
@@ -25,10 +25,10 @@ Shared engineering instructions for `ledgerbench` (loaded natively by Google Ant
 ## Verification Command
 
 ```bash
-pytest tests/
+python -m pytest tests/
 ```
 
-Run `pytest tests/` after any edit to `src/` or `tests/`. Do not weaken or delete existing assertions.
+Run `python -m pytest tests/` (or `pytest tests/` if on `PATH`) after any edit to `src/` or `tests/`. Do not weaken or delete existing assertions.
 
 ## Blind Benchmark Integrity (Mandatory)
 
@@ -40,12 +40,12 @@ When solving engineering tasks in `src/ledgerbench/` or reviewing `pr/billing-v2
 
 ## Core Engineering Invariants
 
-- **Monetary precision**: Use `decimal.Decimal` and integer minor units (`*_cents`) exclusively. Allocate split or prorated charges with largest-remainder rounding so line items sum exactly to invoice totals and double-entry debits equal credits. Never use `float` for money.
-- **SQLite concurrency**: Guard read-check-write idempotency inside `BEGIN IMMEDIATE` transactions backed by `UNIQUE` constraints; never rely on non-atomic `SELECT` followed by `INSERT`.
-- **Timezones and DST**: Use timezone-aware `datetime` with `zoneinfo.ZoneInfo` for billing window boundaries. Never slice local days with naive `timedelta(days=1)` or `.replace()`.
-- **Keyset pagination**: Always include a unique deterministic tie-breaker `(created_at, id)` in `WHERE` predicates and `ORDER BY` clauses.
-- **Multi-tenant isolation**: Parenthesize `OR` conditions whenever combined with `tenant_id = ?`; use parameterized SQL exclusively.
-- **Async resource bounds**: Enforce explicit caps, concurrency semaphores, and TTL/attempt eviction on retry buffers and background tasks.
+- **Monetary precision**: Use `decimal.Decimal` and integer minor units (`*_cents`) exclusively; ensure line allocations sum exactly to invoice totals and double-entry debits equal credits.
+- **Transactional atomicity**: Guard concurrent idempotency and multi-statement financial writes with atomic SQLite transaction isolation and uniqueness constraints.
+- **Timezone safety**: Use `zoneinfo.ZoneInfo`-aware conversions when deriving UTC billing windows across calendar and daylight-saving transitions.
+- **Pagination determinism**: Use stable, unique composite cursor keys so tied timestamps cannot be skipped or duplicated across pages.
+- **Tenant isolation**: Enforce parameterized SQL with explicit boolean grouping so every query strictly scopes records to the requested tenant.
+- **Resource bounds**: Cap async retry buffers, bound concurrent delivery tasks, and evict expired entries.
 
 ## Code Style
 

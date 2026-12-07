@@ -1390,7 +1390,7 @@ def build_rfc_doc(entry: tuple[int, str, str, str, str]) -> str:
 
 ## 1. Architectural Context
 
-As transaction throughput on the LedgerBench billing platform scaled beyond 18,000 metered
+As transaction throughput on the LedgerBench billing platform scaled beyond 6,000 metered
 events per batch window across multi-currency enterprise tenants, ad-hoc application-layer
 conventions around `{slug}` created measurable reconciliation variance and elevated tail
 latency. This specification establishes the normative invariants, persistence contract,
@@ -1665,7 +1665,7 @@ def generate_district_schedule_rows(rng: random.Random, start_idx: int, count: i
         ("SD", "South Dakota", 420, [150, 200, 250]),
     ]
     municipalities = [
-        "Metro Transit", "County General", "Hospital District", "Library Authority",
+        "Metro Transit", "County General", "Hospital Authority", "Library Authority",
         "Municipal Utility", "Regional Rail", "Civic Infrastructure", "School Capital",
         "Port Authority", "Water Conservancy", "Emergency Services", "Airport Corridor",
     ]
@@ -1717,7 +1717,7 @@ def generate_audit_changelog_entries(rng: random.Random, start_idx: int, count: 
             f"### Release `{svc}@{rel_date.isoformat()}.{i % 9}` (commit `{sha}`)\n\n"
             f"- **Category:** `{cat}` | **Related Migration:** `migration_{mig_num:03d}.sql`\n"
             f"- **Change Summary:** {summary}.\n"
-            f"- **Benchmark Verification:** Staging replay (`seed=42`, `60` tenants, `18,000` events) "
+            f"- **Benchmark Verification:** Staging replay (`seed=42`, `20` tenants, `6,000` events) "
             f"recorded p95 latency `{p95_before} ms -> {p95_after} ms` with `0` minor-unit ledger drift.\n"
         )
     return entries

@@ -328,7 +328,7 @@ def run_benchmark(
                 "after": _fmt_mb(peak_mem_bytes),
                 "delta": "verified" if parity_ok else "parity error",
                 "ratio_after": 1.0,
-                "tone": "good" if parity_ok else "bad",
+                "tone": "neutral" if parity_ok else "bad",
             },
         ],
         "telemetry": {
@@ -514,8 +514,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
     if args.compare:
-        baseline = json.loads(args.compare[0].read_text(encoding="utf-8"))
-        candidate = json.loads(args.compare[1].read_text(encoding="utf-8"))
+        baseline = json.loads(args.compare[0].read_text(encoding="utf-8-sig"))
+        candidate = json.loads(args.compare[1].read_text(encoding="utf-8-sig"))
         comparison = compare_reports(
             baseline,
             candidate,
@@ -537,7 +537,7 @@ def main(argv: list[str] | None = None) -> int:
 
     baseline_ref = None
     if args.baseline_ref is not None:
-        raw_ref = json.loads(args.baseline_ref.read_text(encoding="utf-8"))
+        raw_ref = json.loads(args.baseline_ref.read_text(encoding="utf-8-sig"))
         baseline_ref = raw_ref.get("telemetry", {}).get("parity")
 
     report = run_benchmark(

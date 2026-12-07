@@ -447,17 +447,14 @@ def render_png(
     total_block_h = n_rows * row_h + (n_rows - 1) * row_gap
     start_y = area_top + (area_h - total_block_h) / 2.0
 
-    # Compute uniform delta-pill width and after-value column width for tabular alignment
-    dp_pad = S(14)
+    # Compute uniform delta-pill width for clean vertical alignment across rows
+    dp_pad = S(18)
     dp_h = S(34)
     max_delta_w = 0.0
-    max_after_w = 0.0
     for m in payload.metrics:
         if m.delta:
             _, _, dw, _ = _text_size(draw, m.delta, f_delta)
             max_delta_w = max(max_delta_w, dw + dp_pad * 2)
-        _, _, aw, _ = _text_size(draw, m.after, f_after)
-        max_after_w = max(max_after_w, aw)
 
     for idx, metric in enumerate(payload.metrics):
         ry0 = start_y + idx * (row_h + row_gap)
@@ -477,7 +474,7 @@ def render_png(
 
         tone_style = TONE_STYLES.get(metric.tone, TONE_STYLES["neutral"])
 
-        # Right side of top line: before -> after [uniform delta pill]
+        # Right side of top line: before -> after anchored left of uniform delta pill
         rx = float(inner_x1)
         if max_delta_w > 0:
             if metric.delta:
@@ -500,12 +497,12 @@ def render_png(
                 )
             rx -= max_delta_w + S(20)
 
-        _draw_centered_text(draw, rx, top_cy, metric.after, f_after, TEXT_PRIMARY, align="right")
-        rx -= max_after_w + S(14)
+        after_w = _draw_centered_text(draw, rx, top_cy, metric.after, f_after, TEXT_PRIMARY, align="right")
+        rx -= after_w + S(12)
 
         arrow_str = "\u2192"
         arrow_w = _draw_centered_text(draw, rx, top_cy, arrow_str, f_before, TEXT_ARROW, align="right")
-        rx -= arrow_w + S(14)
+        rx -= arrow_w + S(12)
 
         before_w = _draw_centered_text(draw, rx, top_cy, metric.before, f_before, TEXT_MUTED, align="right")
         rx -= before_w + S(24)
@@ -670,7 +667,7 @@ def render_svg(
     start_y = area_top + (area_h - total_block_h) / 2.0
 
     svg_max_delta_w = max(
-        ((int(len(m.delta) * 10.6) + 28) if m.delta else 0) for m in payload.metrics
+        ((int(len(m.delta) * 10.8) + 38) if m.delta else 0) for m in payload.metrics
     )
 
     for idx, metric in enumerate(payload.metrics):
@@ -695,12 +692,12 @@ def render_svg(
             f'</text>'
         )
 
-        # Right before -> after + uniform delta pill
+        # Right before -> after anchored cleanly left of uniform delta pill
         vals_x = ix1 - (svg_max_delta_w + 20 if svg_max_delta_w else 0)
         parts.append(
             f'  <text x="{vals_x}" y="{top_y:.1f}" text-anchor="end" font-family="{mono}">'
             f'<tspan fill="{TEXT_MUTED}" font-size="19">{esc(metric.before)}</tspan>'
-            f'<tspan fill="{TEXT_ARROW}" font-size="19"> &#x2192; </tspan>'
+            f'<tspan fill="{TEXT_ARROW}" font-size="19">&#160;&#160;&#x2192;&#160;&#160;</tspan>'
             f'<tspan fill="{TEXT_PRIMARY}" font-size="21" font-weight="700">{esc(metric.after)}</tspan></text>'
         )
         if metric.delta and svg_max_delta_w:
@@ -768,7 +765,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    raw = json.loads(args.input_json.read_text(encoding="utf-8"))
+    raw = json.loads(args.input_json.read_text(encoding="utf-8-sig"))
     payload = parse_payload(raw, repo_override=args.repo_url, handle=args.handle)
 
     png_path = args.out or args.input_json.with_suffix(".png")

@@ -1,8 +1,8 @@
 {
-  "title": "ledgerbench: metered billing cycle optimization",
-  "subtitle": "60 tenants | 18,000 usage events | deterministic checksum parity verified",
+  "title": "ledgerbench: metered billing cycle optimization (sample)",
+  "subtitle": "Illustrative sample comparison off v0.1.0-baseline | 20 tenants | 6,000 events | checksum parity verified",
   "repo": "github.com/StatsWire/ledgerbench",
-  "commit_sha": "c48cd5f5",
+  "commit_sha": "sample-opt",
   "baseline_sha": "v0.1.0-baseline",
   "tool": "Antigravity (agy)",
   "model": "Gemini 4 Neon",
@@ -11,24 +11,24 @@
   "branch_label": "on main",
   "metrics": [
     {
-      "label": "Billing cycle wall-clock (median of 5)",
-      "before": "12.40s",
-      "after": "0.42s",
-      "delta": "29.5x faster",
-      "ratio_after": 0.034,
+      "label": "Billing cycle wall-clock (median of 3)",
+      "before": "11.38s",
+      "after": "0.38s",
+      "delta": "29.9x faster",
+      "ratio_after": 0.033,
       "tone": "good"
     },
     {
       "label": "SQLite statements executed",
-      "before": "19,620",
-      "after": "184",
-      "delta": "-99.1% queries",
-      "ratio_after": 0.0094,
+      "before": "6,052",
+      "after": "112",
+      "delta": "-98.1% queries",
+      "ratio_after": 0.0185,
       "tone": "good"
     },
     {
-      "label": "Python validator subprocess cold-boots",
-      "before": "60 spawns",
+      "label": "Validator subprocess cold-boots",
+      "before": "20 spawns",
       "after": "0 spawns",
       "delta": "in-process pass",
       "ratio_after": 0.0,
@@ -36,10 +36,10 @@
     },
     {
       "label": "Peak Python heap (tracemalloc)",
-      "before": "48.2 MB",
-      "after": "11.4 MB",
-      "delta": "-76.3% memory",
-      "ratio_after": 0.237,
+      "before": "0.59 MB",
+      "after": "0.24 MB",
+      "delta": "-59.3% heap",
+      "ratio_after": 0.407,
       "tone": "good"
     }
   ]

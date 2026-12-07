@@ -65,7 +65,7 @@ def load_review_input(
     model_override: str | None = None,
     cost_override: str | None = None,
 ) -> dict[str, Any]:
-    raw_text = path.read_text(encoding="utf-8")
+    raw_text = path.read_text(encoding="utf-8-sig")
     resolved_fmt = fmt
     if resolved_fmt == "auto":
         resolved_fmt = "markdown" if path.suffix.lower() in {".md", ".txt"} else "json"
@@ -396,7 +396,7 @@ def build_comparison_card(base_report: dict[str, Any], cand_report: dict[str, An
 
 
 def run_self_test(rubric_path: Path) -> int:
-    rubric = json.loads(rubric_path.read_text(encoding="utf-8"))
+    rubric = json.loads(rubric_path.read_text(encoding="utf-8-sig"))
     perfect_review = {
         "tool": "self-test",
         "model": "oracle",
@@ -514,8 +514,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_self_test(args.rubric)
 
     if args.compare:
-        base_rep = json.loads(args.compare[0].read_text(encoding="utf-8"))
-        cand_rep = json.loads(args.compare[1].read_text(encoding="utf-8"))
+        base_rep = json.loads(args.compare[0].read_text(encoding="utf-8-sig"))
+        cand_rep = json.loads(args.compare[1].read_text(encoding="utf-8-sig"))
         card = build_comparison_card(base_rep, cand_rep)
         out_path = args.out or args.card_json
         if out_path:
@@ -530,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
         print("error: provide review_file, --compare, or --self-test", file=sys.stderr)
         return 2
 
-    rubric = json.loads(args.rubric.read_text(encoding="utf-8"))
+    rubric = json.loads(args.rubric.read_text(encoding="utf-8-sig"))
     review = load_review_input(
         args.review_file,
         fmt=args.format,

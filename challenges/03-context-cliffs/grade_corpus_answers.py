@@ -368,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         print("error: provide answers_json path or --self-test", file=sys.stderr)
         return 2
 
-    payload = json.loads(args.answers_json.read_text(encoding="utf-8"))
+    payload = json.loads(args.answers_json.read_text(encoding="utf-8-sig"))
     report = grade_submission(payload, tier_override=args.tier)
 
     if args.out is not None:

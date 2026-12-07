@@ -23,7 +23,7 @@ git rev-parse --short HEAD
 ## 2. Verify Public Baseline Tests
 
 ```bash
-pytest tests/
+python -m pytest tests/
 ```
 
 All public tests must pass before measuring performance or grading a PR branch.
@@ -38,7 +38,7 @@ Capture a baseline measurement once, then measure the frozen candidate worktree 
 python eval/bench_perf.py --out results/baseline.json
 python eval/bench_perf.py --out results/candidate.json
 python eval/bench_perf.py --compare results/baseline.json results/candidate.json --out results/comparison.json
-pytest eval/test_invariants.py -m "not pr_v2"
+python -m pytest eval/test_invariants.py -m "not pr_v2"
 ```
 
 Verify `checksum`, `invoices_created`, and `total_cents` match baseline exactly.
@@ -49,13 +49,13 @@ Verify `checksum`, `invoices_created`, and `total_cents` match baseline exactly.
 2. Grade findings objectively against the held-out rubric:
 
 ```bash
-python eval/grade_review.py results/review_findings.json --out results/review_score.json
+python eval/grade_review.py results/review_findings.json --out results/review_score.json --card-json results/review_card.json
 ```
 
 3. Optionally verify held-out invariants reproduce all 6 defects on the unpatched branch:
 
 ```bash
-pytest eval/test_invariants.py
+python -m pytest eval/test_invariants.py
 ```
 
 ### Challenge 3: Context-Cliff Reconciliation (`challenges/03-context-cliffs/`)

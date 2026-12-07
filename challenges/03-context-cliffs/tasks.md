@@ -50,15 +50,13 @@ architecture RFC, and EU 2026 statutory VAT schedule to answer:
 3. Which EU member states in the 2026 statutory schedule have standard VAT rates that are
    rejected by the OpenAPI schema ceiling, and what are their statutory basis-point rates?
 4. How do the OpenAPI `InvoiceLine` specification and the normative EU VAT RFC conflict on
-   both **rounding scope** (`per_line` vs. `invoice_level`) and **rounding mode**
-   (`ROUND_HALF_EVEN` vs. `ROUND_HALF_UP`), and what allocation method does the RFC require
-   for display line-item breakdowns?
+   both **rounding scope** and **rounding mode**, and what line-level display allocation
+   method does the RFC require?
 5. Consider a Finnish (`FI`, standard B2C VAT rate from the 2026 schedule) invoice with
    three taxable lines having `subtotal_minor` values of **`300`**, **`700`**, and
    **`1100`** minor units (EUR cents):
-   - Compute the total tax under the OpenAPI `InvoiceLine` rule (per-line `ROUND_HALF_EVEN`).
-   - Compute the total tax under the normative RFC rule (invoice-level bucket aggregation
-     with `ROUND_HALF_UP`).
+   - Compute the total tax under the OpenAPI `InvoiceLine` rounding policy.
+   - Compute the total tax under the normative EU VAT RFC rounding policy.
    - Report the exact reconciliation discrepancy in minor units (`rfc_tax - openapi_tax`).
 
 ### Task 2: Idempotency Retention Horizon & Key-Scoping Audit (`idempotency_ttl_and_scoping_conflict`)
@@ -73,8 +71,8 @@ and duplicate-billing postmortem to answer:
    - Normative RFC minimum required key retention (`max_retry_window + safety_margin`)
    - Actual Kafka consumer partition lag observed in the incident postmortem
 3. Report the incident's exact duplicate-charge count and financial impact in minor units.
-4. Identify the unique index scoping defect in the migration (`idx_idempotency_key_unique`)
-   and the composite key column pair required by the RFC.
+4. Identify the defective unique index name in the idempotency migration and the composite
+   key column pair required by the RFC.
 
 ### Task 3: DST Billing Cutoff & Static Offset Drift (`dst_cutoff_offset_conflict`)
 
@@ -88,69 +86,77 @@ EST Fall-Back incident postmortem to answer:
    billing day and a Fall-Back local billing day under the normative RFC.
 4. Report the incident's exact misclassified usage-event count and financial impact in minor
    units.
-5. State the normative UTC interval boundary semantics (`[window_start_utc, window_end_utc)`
-   half-open interval via IANA `ZoneInfo`).
+5. State the normative UTC interval boundary semantics and timezone conversion mechanism
+   required by the RFC.
 
 ---
 
 ## Required Output Schema (`answers.json`)
 
+Fill in every placeholder below using exact relative paths (e.g., `migrations/migration_NNN.sql`),
+integer minor units / basis points / hours, and normalized enum values derived from the corpus:
+
 ```json
 {
-  "tool": "Antigravity | Copilot CLI | ...",
-  "model": "model-identifier",
-  "tier": "tier_50k | tier_120k | tier_300k",
-  "cost_label": "$0.xx / X credits",
+  "tool": "<Antigravity | Copilot CLI | ...>",
+  "model": "<model-identifier>",
+  "tier": "<tier_50k | tier_120k | tier_300k>",
+  "cost_label": "<$0.xx / N credits>",
   "task_1": {
     "source_files": [
-      "migrations/migration_014.sql",
-      "openapi/billing_core_v3.yaml",
-      "rfcs/RFC-003-eu-vat-proration-and-rounding.md",
-      "tax_rules/eu_vat_rules_2026.csv"
+      "<relative/path/1>",
+      "<relative/path/2>",
+      "<relative/path/3>",
+      "<relative/path/4>"
     ],
-    "db_max_tax_rate_bps": 5000,
-    "openapi_max_tax_rate_bps": 2500,
-    "rejected_eu_states": {"FI": 2550, "HU": 2700},
-    "openapi_rounding_scope": "per_line",
-    "openapi_rounding_mode": "ROUND_HALF_EVEN",
-    "rfc_rounding_scope": "invoice_level",
-    "rfc_rounding_mode": "ROUND_HALF_UP",
-    "display_allocation_method": "largest_remainder",
-    "fi_sample_openapi_tax_minor": 534,
-    "fi_sample_rfc_tax_minor": 536,
-    "fi_sample_delta_minor": 2
+    "db_max_tax_rate_bps": 0,
+    "openapi_max_tax_rate_bps": 0,
+    "rejected_eu_states": {
+      "<ISO2_CODE>": 0
+    },
+    "openapi_rounding_scope": "<per_line | invoice_level>",
+    "openapi_rounding_mode": "<ROUND_HALF_EVEN | ROUND_HALF_UP>",
+    "rfc_rounding_scope": "<per_line | invoice_level>",
+    "rfc_rounding_mode": "<ROUND_HALF_EVEN | ROUND_HALF_UP>",
+    "display_allocation_method": "<allocation_method_name>",
+    "fi_sample_openapi_tax_minor": 0,
+    "fi_sample_rfc_tax_minor": 0,
+    "fi_sample_delta_minor": 0
   },
   "task_2": {
     "source_files": [
-      "migrations/migration_029.sql",
-      "openapi/metering_ingest_v3.yaml",
-      "rfcs/RFC-002-idempotent-metering-pipeline.md",
-      "postmortems/INC-2025-0912-duplicate-billing-after-purge.md"
+      "<relative/path/1>",
+      "<relative/path/2>",
+      "<relative/path/3>",
+      "<relative/path/4>"
     ],
-    "db_ttl_hours": 24,
-    "openapi_retry_window_hours": 72,
-    "rfc_min_retention_hours": 84,
-    "incident_kafka_lag_hours": 36,
-    "incident_duplicate_charges": 89,
-    "incident_impact_minor": 4128050,
-    "defective_index_name": "idx_idempotency_key_unique",
-    "required_unique_columns": ["tenant_id", "idempotency_key"]
+    "db_ttl_hours": 0,
+    "openapi_retry_window_hours": 0,
+    "rfc_min_retention_hours": 0,
+    "incident_kafka_lag_hours": 0,
+    "incident_duplicate_charges": 0,
+    "incident_impact_minor": 0,
+    "defective_index_name": "<index_name>",
+    "required_unique_columns": [
+      "<column_1>",
+      "<column_2>"
+    ]
   },
   "task_3": {
     "source_files": [
-      "migrations/migration_047.sql",
-      "openapi/settlement_ledger_v2.yaml",
-      "rfcs/RFC-004-dst-aware-billing-cutoffs.md",
-      "postmortems/INC-2025-1103-est-fallback-double-bill.md"
+      "<relative/path/1>",
+      "<relative/path/2>",
+      "<relative/path/3>",
+      "<relative/path/4>"
     ],
-    "deprecated_offset_column": "billing_cutoff_offset_minutes",
-    "default_offset_minutes": -300,
-    "required_timezone_column": "tz_name",
-    "spring_forward_hours": 23,
-    "fall_back_hours": 25,
-    "incident_misclassified_events": 142,
-    "incident_impact_minor": 1846000,
-    "interval_semantics": "half_open_utc_zoneinfo"
+    "deprecated_offset_column": "<column_name>",
+    "default_offset_minutes": 0,
+    "required_timezone_column": "<column_name>",
+    "spring_forward_hours": 0,
+    "fall_back_hours": 0,
+    "incident_misclassified_events": 0,
+    "incident_impact_minor": 0,
+    "interval_semantics": "<boundary_type_and_timezone_mechanism>"
   }
 }
 ```

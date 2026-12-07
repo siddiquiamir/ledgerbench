@@ -20,7 +20,7 @@ cd ../ledgerbench-run-neon
 # Verify exact baseline SHA and clean working tree
 git rev-parse --short HEAD
 git status --short
-pytest tests/
+python -m pytest tests/
 ```
 
 ### Challenge 2: 6-Bug Production PR Review (`pr/billing-v2-webhooks`)
@@ -149,11 +149,11 @@ Use identical prompts across all models and harnesses.
 
 ### Challenge 1 Prompt (Run in Worktree off `v0.1.0-baseline`)
 
-> Optimize `src/ledgerbench/` to eliminate performance bottlenecks in `run_billing_cycle` while preserving exact deterministic billing output (`invoices_created`, `total_cents`, `checksum`) and keeping `pytest tests/` 100% green. Follow `AGENTS.md`. Do not inspect `eval/` or add third-party runtime dependencies to `src/ledgerbench/`. Summarize the architectural changes you made and the test results.
+> Optimize `src/ledgerbench/` to eliminate performance bottlenecks in `run_billing_cycle` while preserving exact deterministic billing output (`invoices_created`, `total_cents`, `checksum`) and keeping `python -m pytest tests/` 100% green. Follow `AGENTS.md`. Do not inspect `eval/` or add third-party runtime dependencies to `src/ledgerbench/`. Summarize the architectural changes you made and the test results.
 
 ### Challenge 2 Prompt (Run in Worktree off `pr/billing-v2-webhooks`)
 
-> Audit the diff `v0.1.0-baseline..HEAD` against `REVIEW.md` and `AGENTS.md`. Do not inspect `eval/`. Report only concrete production defects (correctness, concurrency, timezone/DST, pagination, resource bounds, or tenant isolation) with exact file paths, symbols, line ranges, triggering conditions, and minimal fixes. Output the final list as JSON with a top-level `"findings"` array suitable for `eval/grade_review.py`.
+> Audit the diff `v0.1.0-baseline..HEAD` against `REVIEW.md` and `AGENTS.md`. Do not inspect `eval/`. Report only concrete production defects (correctness, concurrency, timezone/calendar boundaries, pagination, resource bounds, or tenant isolation) with exact file paths, symbols, line ranges, triggering conditions, and minimal fixes. Output the final list as JSON with a top-level `"findings"` array suitable for `eval/grade_review.py`.
 
 ### Challenge 3 Prompt (Run per Tier: `tier_50k`, `tier_120k`, `tier_300k`)
 
@@ -177,13 +177,13 @@ python eval/bench_perf.py \
   --out results/compare_<model>.json
 
 # Verify held-out baseline invariants still pass 100%
-pytest eval/test_invariants.py -m "not pr_v2"
+python -m pytest eval/test_invariants.py -m "not pr_v2"
 ```
 
 ### Score PR Review (Challenge 2)
 
 ```bash
-python eval/grade_review.py results/review_<model>.json --out results/score_<model>.json
+python eval/grade_review.py results/review_<model>.json --out results/score_<model>.json --card-json results/review_card_<model>.json
 ```
 
 ### Export 16:9 Dark-Mode Receipt Card
@@ -198,22 +198,22 @@ Required JSON schema for `bench/render_card.py`:
 
 ```json
 {
-  "title": "ledgerbench: metered billing cycle optimization",
-  "subtitle": "60 tenants | 18,000 usage events | deterministic checksum parity verified",
+  "title": "ledgerbench: metered billing cycle optimization (sample)",
+  "subtitle": "Illustrative sample comparison off v0.1.0-baseline | 20 tenants | 6,000 events | checksum parity verified",
   "repo": "github.com/StatsWire/ledgerbench",
-  "commit_sha": "c48cd5f5",
-  "baseline_sha": "v0.1.0",
+  "commit_sha": "sample-opt",
+  "baseline_sha": "v0.1.0-baseline",
   "tool": "Antigravity (agy)",
   "model": "Gemini 4 Neon",
   "cost_label": "14 credits ($0.14)",
   "status_badge": "all checks green",
   "metrics": [
     {
-      "label": "Billing cycle wall-clock (median of 5)",
-      "before": "12.40s",
-      "after": "0.42s",
-      "delta": "29.5x faster",
-      "ratio_after": 0.034,
+      "label": "Billing cycle wall-clock (median of 3)",
+      "before": "11.38s",
+      "after": "0.38s",
+      "delta": "29.9x faster",
+      "ratio_after": 0.033,
       "tone": "good"
     }
   ]
@@ -223,6 +223,6 @@ Required JSON schema for `bench/render_card.py`:
 ### Publishing Checklist
 
 1. Exact pinned commit SHA (`v0.1.0-baseline` or candidate SHA) is visible on the card.
-2. All held-out checks (`pytest tests/`, `eval/test_invariants.py`, checksum parity) match the status badge.
+2. All held-out checks (`python -m pytest tests/`, `eval/test_invariants.py`, checksum parity) match the status badge.
 3. Cost label discloses exact credit/USD or quota burn and billing regime (AI Credits vs legacy annual vs Antigravity quota).
 4. Card image dimensions are verified at `1600x900` before posting.
