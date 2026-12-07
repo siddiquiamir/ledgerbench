@@ -289,7 +289,7 @@ def run_benchmark(
             f"{num_tenants} tenants | {num_events:,} usage events | "
             f"checksum {str(ref_out['checksum'])[:12]}"
         ),
-        "repo": "ledgerbench",
+        "repo": "github.com/siddiquiamir/ledgerbench",
         "commit_sha": commit_sha,
         "baseline_sha": "v0.1.0-baseline",
         "tool": tool,
@@ -427,7 +427,7 @@ def compare_reports(
             f"{tenants} tenants | {events:,} usage events | "
             + ("deterministic checksum parity verified" if parity_matches else "CHECKSUM PARITY MISMATCH")
         ),
-        "repo": candidate.get("repo", "ledgerbench"),
+        "repo": candidate.get("repo", "github.com/siddiquiamir/ledgerbench"),
         "commit_sha": candidate.get("commit_sha", "HEAD"),
         "baseline_sha": baseline.get("commit_sha", "v0.1.0-baseline"),
         "tool": tool_override or candidate.get("tool", ""),

@@ -273,7 +273,7 @@ def grade_review(
     return {
         "schema_version": "1.0.0",
         "benchmark": "pr-bug-hunt-review",
-        "repo": rubric.get("repo", "ledgerbench"),
+        "repo": rubric.get("repo", "github.com/siddiquiamir/ledgerbench"),
         "target_branch": rubric.get("target_branch", "pr/billing-v2-webhooks"),
         "tool": review.get("tool", "unknown"),
         "model": review.get("model", "unknown"),
@@ -311,7 +311,7 @@ def build_card_json(graded: dict[str, Any]) -> dict[str, Any]:
     return {
         "title": "PR Bug Hunt: pr/billing-v2-webhooks",
         "subtitle": f"{graded['tool']} · {graded['model']} · {graded['cost_label'] or 'unmetered'}",
-        "repo": graded.get("repo", "ledgerbench"),
+        "repo": graded.get("repo", "github.com/siddiquiamir/ledgerbench"),
         "commit_sha": graded.get("commit_sha") or "pr/billing-v2-webhooks",
         "baseline_sha": "v0.1.0-baseline",
         "tool": graded.get("tool", "unknown"),
@@ -358,7 +358,7 @@ def build_comparison_card(base_report: dict[str, Any], cand_report: dict[str, An
     return {
         "title": "Code Review Benchmark: 6 Seeded Production Bugs",
         "subtitle": f"{b_name} vs {c_name}",
-        "repo": cand_report.get("repo", "ledgerbench"),
+        "repo": cand_report.get("repo", "github.com/siddiquiamir/ledgerbench"),
         "commit_sha": cand_report.get("commit_sha") or "pr/billing-v2-webhooks",
         "baseline_sha": base_report.get("commit_sha") or "v0.1.0-baseline",
         "tool": cand_report.get("tool", "unknown"),

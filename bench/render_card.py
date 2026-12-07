@@ -161,6 +161,7 @@ def _infer_badge_tone(badge_text: str) -> str:
 
 
 def _normalize_repo_url(repo: str, handle: str) -> str:
+    del handle
     cleaned = repo.strip()
     if cleaned.startswith("https://"):
         cleaned = cleaned[len("https://") :]
@@ -168,10 +169,9 @@ def _normalize_repo_url(repo: str, handle: str) -> str:
         cleaned = cleaned[len("http://") :]
     if "github.com/" in cleaned:
         return cleaned
-    owner = handle.lstrip("@") or "StatsWire"
     if "/" in cleaned:
         return f"github.com/{cleaned}"
-    return f"github.com/{owner}/{cleaned or 'ledgerbench'}"
+    return f"github.com/siddiquiamir/{cleaned or 'ledgerbench'}"
 
 
 def parse_payload(
