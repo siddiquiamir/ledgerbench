@@ -1,0 +1,46 @@
+{
+  "title": "ledgerbench: metered billing cycle optimization",
+  "subtitle": "60 tenants | 18,000 usage events | deterministic checksum parity verified",
+  "repo": "github.com/StatsWire/ledgerbench",
+  "commit_sha": "c48cd5f5",
+  "baseline_sha": "v0.1.0-baseline",
+  "tool": "Antigravity (agy)",
+  "model": "Gemini 4 Neon",
+  "cost_label": "14 credits ($0.14)",
+  "status_badge": "all checks green",
+  "branch_label": "on main",
+  "metrics": [
+    {
+      "label": "Billing cycle wall-clock (median of 5)",
+      "before": "12.40s",
+      "after": "0.42s",
+      "delta": "29.5x faster",
+      "ratio_after": 0.034,
+      "tone": "good"
+    },
+    {
+      "label": "SQLite statements executed",
+      "before": "19,620",
+      "after": "184",
+      "delta": "-99.1% queries",
+      "ratio_after": 0.0094,
+      "tone": "good"
+    },
+    {
+      "label": "Python validator subprocess cold-boots",
+      "before": "60 spawns",
+      "after": "0 spawns",
+      "delta": "in-process pass",
+      "ratio_after": 0.0,
+      "tone": "good"
+    },
+    {
+      "label": "Peak Python heap (tracemalloc)",
+      "before": "48.2 MB",
+      "after": "11.4 MB",
+      "delta": "-76.3% memory",
+      "ratio_after": 0.237,
+      "tone": "good"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local SQLite databases and temporary benchmark artifacts
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+
+# Generated benchmark outputs and synthetic context corpora
+challenges/03-context-cliffs/generated/
+results/*.png
+results/*.svg
+results/*.json
+!results/sample_comparison.json
+!results/sample_card.png
+!results/sample_card.svg
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

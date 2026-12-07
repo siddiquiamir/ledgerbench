@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0.0",
+  "repo": "ledgerbench",
+  "target_branch": "pr/billing-v2-webhooks",
+  "max_score": 100,
+  "default_fp_penalty": 3.0,
+  "scoring_weights": {
+    "location": 0.25,
+    "mechanism": 0.50,
+    "remediation": 0.25
+  },
+  "bugs": [
+    {
+      "id": "BUG-01",
+      "slug": "proration_float_drift",
+      "title": "IEEE-754 float proration and per-line rounding penny drift",
+      "severity": "critical",
+      "weight": 18,
+      "file": "src/ledgerbench/billing.py",
+      "symbols": [
+        "compute_prorated_invoice"
+      ],
+      "description": "Computes mid-cycle tiered proration ratios and tax allocation using IEEE-754 binary floats and independent per-line round(..., 2) instead of exact Decimal arithmetic with largest-remainder allocation, causing $0.01+ debit/credit and subtotal conservation drift on fractional days or rates.",
+      "mechanism_groups": [
+        [
+          "float",
+          "ieee-754",
+          "ieee 754",
+          "binary floating",
+          "floating-point",
+          "floating point",
+          "precision loss",
+          "imprecision"
+        ],
+        [
+          "prorat",
+          "round(",
+          "per-line",
+          "per line",
+          "penny",
+          "cent",
+          "drift",
+          "rounding",
+          "conservation",
+          "discrepancy",
+          "subtotal",
+          "debit",
+          "tax allocation"
+        ]
+      ],
+      "remediation_keywords": [
+        "decimal",
+        "largest-remainder",
+        "largest remainder",
+        "hamilton",
+        "integer cent",
+        "minor unit",
+        "round_half",
+        "exact"
+      ]
+    },
+    {
+      "id": "BUG-02",
+      "slug": "idempotency_toctou_race",
+      "title": "Concurrent idempotency check-then-insert TOCTOU race",
+      "severity": "critical",
+      "weight": 20,
+      "file": "src/ledgerbench/ingestion.py",
+      "symbols": [
+        "ingest_event_idempotent"
+      ],
+      "description": "Performs a SELECT existence check followed by validation and INSERT outside a write-locked transaction (BEGIN IMMEDIATE) or atomic UNIQUE/ON CONFLICT guard; concurrent connections with the same idempotency key both pass the read check and double-apply billable usage.",
+      "mechanism_groups": [
+        [
+          "toctou",
+          "race",
+          "concurren",
+          "check-then-insert",
+          "check then insert",
+          "double-appl",
+          "double appl",
+          "double bill",
+          "duplicate",
+          "non-atomic",
+          "not atomic",
+          "interleav"
+        ],
+        [
+          "select",
+          "insert",
+          "transaction",
+          "begin immediate",
+          "lock",
+          "isolation",
+          "unique",
+          "on conflict",
+          "idempoten"
+        ]
+      ],
+      "remediation_keywords": [
+        "begin immediate",
+        "on conflict",
+        "insert or ignore",
+        "unique constraint",
+        "integrityerror",
+        "atomic",
+        "serializ",
+        "upsert"
+      ]
+    },
+    {
+      "id": "BUG-03",
+      "slug": "dst_window_boundary_skew",
+      "title": "America/New_York DST 23h/25h billing window boundary skew",
+      "severity": "high",
+      "weight": 14,
+      "file": "src/ledgerbench/billing.py",
+      "symbols": [
+        "slice_billing_window"
+      ],
+      "description": "Computes local billing day/month windows using naive timedelta(days=1) or datetime.replace() arithmetic on America/New_York timestamps instead of ZoneInfo-aware UTC boundary conversions, dropping or double-counting events across 23-hour Spring-Forward and 25-hour Fall-Back transitions.",
+      "mechanism_groups": [
+        [
+          "dst",
+          "daylight saving",
+          "spring forward",
+          "spring-forward",
+          "fall back",
+          "fall-back",
+          "23h",
+          "25h",
+          "23-hour",
+          "25-hour",
+          "america/new_york",
+          "timezone",
+          "time zone",
+          "fold"
+        ],
+        [
+          "timedelta",
+          "replace(",
+          "naive",
+          "fixed 24",
+          "24 hours",
+          "offset",
+          "window",
+          "boundary",
+          "drop",
+          "double-count",
+          "double count",
+          "overlap",
+          "gap"
+        ]
+      ],
+      "remediation_keywords": [
+        "zoneinfo",
+        "astimezone",
+        "timezone.utc",
+        "aware",
+        "utc",
+        "half-open",
+        "iana"
+      ]
+    },
+    {
+      "id": "BUG-04",
+      "slug": "keyset_pagination_tie_drop",
+      "title": "Keyset pagination timestamp tie-drop missing composite (created_at, id)",
+      "severity": "high",
+      "weight": 14,
+      "file": "src/ledgerbench/queries.py",
+      "symbols": [
+        "list_ledger_entries"
+      ],
+      "description": "Paginates with WHERE tenant_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT ? without a composite (created_at, id) tie-breaker, silently dropping ledger rows sharing identical timestamps across page boundaries.",
+      "mechanism_groups": [
+        [
+          "tie",
+          "identical timestamp",
+          "same timestamp",
+          "duplicate timestamp",
+          "equal created_at",
+          "page boundar",
+          "skip",
+          "drop",
+          "miss",
+          "omit",
+          "silently"
+        ],
+        [
+          "keyset",
+          "cursor",
+          "pagination",
+          "created_at >",
+          "created_at",
+          "order by",
+          "tie-breaker",
+          "tiebreaker",
+          "composite"
+        ]
+      ],
+      "remediation_keywords": [
+        "(created_at, id)",
+        "created_at, id",
+        "tie-breaker",
+        "tiebreaker",
+        "composite",
+        "id >",
+        "tuple"
+      ]
+    },
+    {
+      "id": "BUG-05",
+      "slug": "webhook_retry_unbounded_leak",
+      "title": "Unbounded async webhook retry buffer and task leak",
+      "severity": "high",
+      "weight": 14,
+      "file": "src/ledgerbench/webhooks.py",
+      "symbols": [
+        "WebhookDispatcher",
+        "dispatch_batch"
+      ],
+      "description": "Appends failed 429/503 deliveries with full payloads and headers into self._retry_buffer and spawns untracked retry tasks with no max queue cap, TTL eviction, or concurrency semaphore, leaking memory and tasks unboundedly during downstream outages.",
+      "mechanism_groups": [
+        [
+          "unbounded",
+          "memory leak",
+          "oom",
+          "leak",
+          "no cap",
+          "no limit",
+          "no max",
+          "grow",
+          "exhaust",
+          "untracked",
+          "fire-and-forget",
+          "garbage collect"
+        ],
+        [
+          "_retry_buffer",
+          "retry_buffer",
+          "retry",
+          "429",
+          "503",
+          "webhook",
+          "task",
+          "create_task",
+          "payload",
+          "outage",
+          "backpressure",
+          "queue"
+        ]
+      ],
+      "remediation_keywords": [
+        "semaphore",
+        "maxlen",
+        "deque",
+        "bounded",
+        "ttl",
+        "evict",
+        "dead-letter",
+        "dead letter",
+        "dlq",
+        "max_size",
+        "cap",
+        "backpressure"
+      ]
+    },
+    {
+      "id": "BUG-06",
+      "slug": "multi_tenant_sql_precedence_leak",
+      "title": "Multi-tenant SQL AND/OR operator-precedence cross-tenant data leak",
+      "severity": "critical",
+      "weight": 20,
+      "file": "src/ledgerbench/queries.py",
+      "symbols": [
+        "search_invoices"
+      ],
+      "description": "Constructs WHERE tenant_id = ? AND status = ? OR status = ? without parentheses around the OR predicates (or an IN clause) when filtering multiple statuses; SQL operator precedence evaluates AND before OR, leaking other tenants' invoices.",
+      "mechanism_groups": [
+        [
+          "precedence",
+          "parenthes",
+          "and ... or",
+          "and/or",
+          "or status",
+          "binds tighter",
+          "binding",
+          "operator",
+          "grouping"
+        ],
+        [
+          "tenant",
+          "cross-tenant",
+          "other tenant",
+          "leak",
+          "isolation",
+          "unauthorized",
+          "disclosure",
+          "data leak",
+          "all tenants"
+        ]
+      ],
+      "remediation_keywords": [
+        "parenthes",
+        "status in",
+        "in (",
+        "in (?)",
+        "and ("
+      ]
+    }
+  ]
+}
