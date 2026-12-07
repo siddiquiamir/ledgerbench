@@ -171,7 +171,7 @@ def _normalize_repo_url(repo: str, handle: str) -> str:
         return cleaned
     if "/" in cleaned:
         return f"github.com/{cleaned}"
-    return f"github.com/siddiquiamir/{cleaned or 'ledgerbench'}"
+    return f"github.com/statswire/{cleaned or 'ledgerbench'}"
 
 
 def parse_payload(

@@ -200,7 +200,7 @@ Required JSON schema for `bench/render_card.py`:
 {
   "title": "ledgerbench: metered billing cycle optimization (sample)",
   "subtitle": "Illustrative sample comparison off v0.1.0-baseline | 20 tenants | 6,000 events | checksum parity verified",
-  "repo": "github.com/siddiquiamir/ledgerbench",
+  "repo": "github.com/statswire/ledgerbench",
   "commit_sha": "sample-opt",
   "baseline_sha": "v0.1.0-baseline",
   "tool": "Antigravity (agy)",

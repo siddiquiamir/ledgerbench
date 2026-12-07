@@ -47,6 +47,6 @@
   <rect x="114" y="734.4" width="506.3" height="14" rx="7" fill="#E85D3F"/>
   <text x="1486" y="746.4" text-anchor="end" fill="#8B949E" font-family="'Consolas', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">40.7% of base</text>
   <line x1="88" y1="792" x2="1512" y2="792" stroke="#21262D" stroke-width="1.2"/>
-  <text x="88" y="831" font-family="'Consolas', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"><tspan fill="#8B949E">github.com/siddiquiamir/ledgerbench  |  </tspan><tspan fill="#E6EDF3" font-weight="700">@StatsWire</tspan></text>
+  <text x="88" y="831" font-family="'Consolas', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"><tspan fill="#8B949E">github.com/statswire/ledgerbench  |  </tspan><tspan fill="#E6EDF3" font-weight="700">@StatsWire</tspan></text>
   <text x="1512" y="831" text-anchor="end" font-family="'Consolas', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15"><tspan fill="#8B949E">pinned commit </tspan><tspan fill="#C9D1D9" font-weight="700">sample-opt</tspan></text>
 </svg>

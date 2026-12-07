@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "repo": "github.com/siddiquiamir/ledgerbench",
+  "repo": "github.com/statswire/ledgerbench",
   "target_branch": "pr/billing-v2-webhooks",
   "max_score": 100,
   "default_fp_penalty": 3.0,
