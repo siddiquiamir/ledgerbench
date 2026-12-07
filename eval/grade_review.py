@@ -34,8 +34,18 @@ def _norm_path(raw: str | None) -> str:
 
 def _parse_markdown_findings(text: str) -> list[dict[str, Any]]:
     """Split a Markdown review into discrete finding entries."""
-    # Split on level 2/3 headings or numbered bold findings
-    blocks = re.split(r"(?m)^(?=#{2,4}\s+|\d+\.\s+\*\*|-\s+\*\*)", text.strip())
+    stripped = text.strip()
+    if re.search(r"(?m)^###\s+", stripped):
+        raw_blocks = re.split(r"(?m)^(?=###\s+)", stripped)
+        blocks = [b for b in raw_blocks if re.match(r"^###\s+", b.strip())]
+    elif re.search(r"(?m)^##\s+", stripped):
+        raw_blocks = re.split(r"(?m)^(?=##\s+)", stripped)
+        blocks = [b for b in raw_blocks if re.match(r"^##\s+", b.strip())]
+    elif re.search(r"(?m)^\d+\.\s+\*\*", stripped):
+        raw_blocks = re.split(r"(?m)^(?=\d+\.\s+\*\*)", stripped)
+        blocks = [b for b in raw_blocks if re.match(r"^\d+\.\s+\*\*", b.strip())]
+    else:
+        blocks = re.split(r"(?m)^(?=-\s+\*\*)", stripped)
     findings: list[dict[str, Any]] = []
     file_re = re.compile(r"(?:src/ledgerbench/)?[a-zA-Z0-9_]+\.py")
     for block in blocks:
@@ -45,9 +55,13 @@ def _parse_markdown_findings(text: str) -> list[dict[str, Any]]:
         lines = [ln.strip() for ln in cleaned.splitlines() if ln.strip()]
         title = re.sub(r"^[#*\-\d.\s]+", "", lines[0]).strip("*` ")
         file_matches = file_re.findall(cleaned)
+        preferred_file = next(
+            (m for m in file_matches if m.startswith("src/ledgerbench/")),
+            file_matches[0] if file_matches else "",
+        )
         findings.append(
             {
-                "file": file_matches[0] if file_matches else "",
+                "file": preferred_file,
                 "symbol": "",
                 "severity": "unknown",
                 "title": title[:160],

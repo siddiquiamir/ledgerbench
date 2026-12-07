@@ -123,6 +123,7 @@
         [
           "dst",
           "daylight saving",
+          "daylight-saving",
           "spring forward",
           "spring-forward",
           "fall back",
@@ -234,7 +235,12 @@
           "exhaust",
           "untracked",
           "fire-and-forget",
-          "garbage collect"
+          "garbage collect",
+          "concurrency limit",
+          "without the semaphore",
+          "ignores its limits",
+          "retains completed",
+          "never removed"
         ],
         [
           "_retry_buffer",
