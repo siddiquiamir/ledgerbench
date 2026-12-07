@@ -1,13 +1,13 @@
-"""Asynchronous signed webhook delivery dispatcher with bounded retries."""
+"""Asynchronous signed webhook delivery dispatcher with automatic v2 background retries."""
 
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import hmac
 import json
 import time
-from collections import deque
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -26,7 +26,7 @@ def sign_webhook_payload(secret: str, timestamp: str, payload: dict[str, Any]) -
 
 
 class WebhookDispatcher:
-    """Delivers signed billing webhooks concurrently with bounded retry queues."""
+    """Delivers signed billing webhooks asynchronously with background retry replay."""
 
     def __init__(
         self,
@@ -45,15 +45,68 @@ class WebhookDispatcher:
         self.retry_ttl_seconds = retry_ttl_seconds
         self.base_backoff_seconds = base_backoff_seconds
 
-        self._semaphore = asyncio.Semaphore(max_concurrency)
-        self._retry_buffer: deque[dict[str, Any]] = deque(maxlen=max_retry_queue)
+        self._retry_buffer: list[dict[str, Any]] = []
         self._background_tasks: set[asyncio.Task[Any]] = set()
-        self.dropped_retries = 0
+        self.delivered_count = 0
+        self.failed_count = 0
 
-    def _evict_expired_retries(self, now: float) -> None:
-        while self._retry_buffer and (now - self._retry_buffer[0]["enqueued_at"]) > self.retry_ttl_seconds:
-            self._retry_buffer.popleft()
-            self.dropped_retries += 1
+    def _prepare_signed_headers(
+        self,
+        endpoint: WebhookEndpoint,
+        delivery: WebhookDelivery,
+    ) -> None:
+        timestamp = str(int(time.time()))
+        delivery.headers["Content-Type"] = "application/json"
+        delivery.headers["X-LedgerBench-Event"] = delivery.event_type
+        delivery.headers["X-LedgerBench-Delivery"] = delivery.id
+        delivery.headers["X-LedgerBench-Signature"] = sign_webhook_payload(
+            endpoint.secret, timestamp, delivery.payload
+        )
+
+    async def _background_retry(
+        self,
+        endpoint: WebhookEndpoint,
+        delivery: WebhookDelivery,
+        delay_seconds: float,
+    ) -> None:
+        """Wait for exponential backoff and replay a failed webhook delivery."""
+        await asyncio.sleep(delay_seconds)
+        self._prepare_signed_headers(endpoint, delivery)
+        delivery.attempts += 1
+        status_code = await self._transport(endpoint, delivery)
+        delivery.last_status_code = status_code
+
+        if 200 <= status_code < 300:
+            delivery.status = "delivered"
+            self.delivered_count += 1
+        elif status_code in RETRYABLE_STATUS_CODES and delivery.attempts <= self.max_retries:
+            self._enqueue_retry(endpoint, delivery)
+        else:
+            delivery.status = "failed"
+            self.failed_count += 1
+
+    def _enqueue_retry(
+        self,
+        endpoint: WebhookEndpoint,
+        delivery: WebhookDelivery,
+    ) -> None:
+        """Buffer the full delivery snapshot and schedule an async retry task."""
+        delivery.status = "retry_scheduled"
+        snapshot = {
+            "enqueued_at": time.monotonic(),
+            "endpoint_id": endpoint.id,
+            "delivery_id": delivery.id,
+            "attempt": delivery.attempts,
+            "status_code": delivery.last_status_code,
+            "headers": dict(delivery.headers),
+            "payload": copy.deepcopy(delivery.payload),
+        }
+        self._retry_buffer.append(snapshot)
+
+        backoff = self.base_backoff_seconds * (2 ** max(0, delivery.attempts - 1))
+        retry_task = asyncio.create_task(self._background_retry(endpoint, delivery, backoff))
+        self._background_tasks.add(retry_task)
+        retry_task.add_done_callback(self._background_tasks.discard)
 
     async def deliver(
         self,
@@ -61,36 +114,19 @@ class WebhookDispatcher:
         delivery: WebhookDelivery,
     ) -> WebhookDelivery:
         """Sign and dispatch a single webhook delivery."""
-        timestamp = str(int(time.time()))
-        delivery.headers["Content-Type"] = "application/json"
-        delivery.headers["X-LedgerBench-Event"] = delivery.event_type
-        delivery.headers["X-LedgerBench-Signature"] = sign_webhook_payload(
-            endpoint.secret, timestamp, delivery.payload
-        )
-
-        async with self._semaphore:
-            delivery.attempts += 1
-            status_code = await self._transport(endpoint, delivery)
-            delivery.last_status_code = status_code
+        self._prepare_signed_headers(endpoint, delivery)
+        delivery.attempts += 1
+        status_code = await self._transport(endpoint, delivery)
+        delivery.last_status_code = status_code
 
         if 200 <= status_code < 300:
             delivery.status = "delivered"
+            self.delivered_count += 1
         elif status_code in RETRYABLE_STATUS_CODES and delivery.attempts <= self.max_retries:
-            delivery.status = "retry_scheduled"
-            now = time.monotonic()
-            self._evict_expired_retries(now)
-            if len(self._retry_buffer) >= self.max_retry_queue:
-                self.dropped_retries += 1
-            self._retry_buffer.append(
-                {
-                    "enqueued_at": now,
-                    "endpoint_id": endpoint.id,
-                    "delivery_id": delivery.id,
-                    "attempt": delivery.attempts,
-                }
-            )
+            self._enqueue_retry(endpoint, delivery)
         else:
             delivery.status = "failed"
+            self.failed_count += 1
 
         return delivery
 
@@ -99,7 +135,7 @@ class WebhookDispatcher:
         endpoint: WebhookEndpoint,
         deliveries: list[WebhookDelivery],
     ) -> list[WebhookDelivery]:
-        """Deliver a batch of webhooks under the configured concurrency limit."""
+        """Dispatch a batch of outbound webhooks asynchronously."""
         if not endpoint.active or not deliveries:
             return []
 
@@ -110,8 +146,16 @@ class WebhookDispatcher:
 
         return list(await asyncio.gather(*tasks))
 
+    def delivery_stats(self) -> dict[str, int]:
+        """Return delivery counters and retry queue depth."""
+        return {
+            "delivered": self.delivered_count,
+            "failed": self.failed_count,
+            "pending_retries": len(self._retry_buffer),
+            "active_tasks": self.active_task_count(),
+        }
+
     def pending_retry_count(self) -> int:
-        self._evict_expired_retries(time.monotonic())
         return len(self._retry_buffer)
 
     def active_task_count(self) -> int:

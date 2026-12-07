@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 
-from ledgerbench.queries import list_ledger_entries, search_invoices
+from ledgerbench.queries import (
+    list_ledger_entries,
+    search_invoices,
+    summarize_tenant_invoices,
+)
 
 
 def test_list_ledger_entries_paginates_chronologically(empty_db: sqlite3.Connection) -> None:
@@ -58,3 +62,10 @@ def test_search_invoices_filters_statuses(empty_db: sqlite3.Connection) -> None:
 
     active_invoices = search_invoices(empty_db, "ten_0001", statuses=["paid", "open"])
     assert {inv.id for inv in active_invoices} == {"inv_1", "inv_2"}
+
+    usd_large = search_invoices(empty_db, "ten_0001", currency="USD", min_total_cents=6000)
+    assert {inv.id for inv in usd_large} == {"inv_2", "inv_3"}
+
+    summary = summarize_tenant_invoices(empty_db, "ten_0001")
+    assert summary["by_status"]["paid"]["total_cents"] == 5400
+    assert summary["by_status"]["open"]["count"] == 1
