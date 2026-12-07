@@ -5,7 +5,13 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from ledgerbench.billing import compute_tiered_charge, run_billing_cycle
+from ledgerbench.billing import (
+    compute_prorated_invoice,
+    compute_tiered_charge,
+    filter_events_in_windows,
+    run_billing_cycle,
+    slice_billing_window,
+)
 from ledgerbench.cli import verify_database
 from ledgerbench.models import PriceTier
 from ledgerbench.validator import compute_invoice_checksum, validate_invoice_payload
@@ -93,3 +99,35 @@ def test_validator_rejects_unbalanced_ledger() -> None:
         raise AssertionError("Expected ValueError for unbalanced ledger")
     except ValueError as exc:
         assert "Unbalanced ledger" in str(exc)
+
+
+def test_compute_prorated_invoice_mid_cycle() -> None:
+    items = [
+        {"metric_code": "plan.base_fee", "full_period_cents": 10000},
+        {"metric_code": "seats.addon", "full_period_cents": 5000},
+    ]
+    result = compute_prorated_invoice(items, active_days=15, total_days=30, tax_rate_bps=1000)
+
+    assert result["subtotal_cents"] == 7500
+    assert result["tax_cents"] == 750
+    assert result["total_cents"] == 8250
+    assert result["ledger_debits_cents"] == result["ledger_credits_cents"] == 8250
+    assert [line["prorated_cents"] for line in result["lines"]] == [5000, 2500]
+
+
+def test_slice_billing_window_standard_summer_days() -> None:
+    windows = slice_billing_window("2026-06-15", 3, tz_name="America/New_York")
+    assert windows == [
+        ("2026-06-15T04:00:00Z", "2026-06-16T04:00:00Z"),
+        ("2026-06-16T04:00:00Z", "2026-06-17T04:00:00Z"),
+        ("2026-06-17T04:00:00Z", "2026-06-18T04:00:00Z"),
+    ]
+
+    events = [
+        {"id": "e1", "occurred_at": "2026-06-15T12:00:00Z"},
+        {"id": "e2", "occurred_at": "2026-06-16T18:30:00Z"},
+    ]
+    bucketed = filter_events_in_windows(events, windows)
+    assert [e["id"] for e in bucketed[0]] == ["e1"]
+    assert [e["id"] for e in bucketed[1]] == ["e2"]
+    assert bucketed[2] == []

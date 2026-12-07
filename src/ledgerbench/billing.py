@@ -9,13 +9,131 @@ import re
 import sqlite3
 import subprocess
 import sys
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from ledgerbench.db import get_connection
 from ledgerbench.models import PriceTier
 from ledgerbench.validator import compute_invoice_checksum
+
+
+def _format_utc_iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def compute_prorated_invoice(
+    line_items: list[dict[str, Any]],
+    active_days: int,
+    total_days: int,
+    tax_rate_bps: int = 0,
+) -> dict[str, Any]:
+    """Compute a mid-cycle prorated invoice and tax breakdown across line items.
+
+    Allocates prorated charges and line-level tax for subscription upgrades,
+    seat changes, or partial-period cancellations.
+    """
+    if total_days <= 0:
+        raise ValueError(f"total_days must be positive, got {total_days}")
+    if active_days < 0 or active_days > total_days:
+        raise ValueError(
+            f"active_days must be within [0, {total_days}], got {active_days}"
+        )
+    if tax_rate_bps < 0:
+        raise ValueError(f"tax_rate_bps must be non-negative, got {tax_rate_bps}")
+
+    proration_ratio = active_days / total_days
+    tax_rate = tax_rate_bps / 10000.0
+
+    prorated_lines: list[dict[str, Any]] = []
+    full_period_total_cents = 0
+    line_credit_sum = 0
+
+    for item in line_items:
+        full_cents = int(item["full_period_cents"])
+        if full_cents < 0:
+            raise ValueError(f"Negative full_period_cents for {item['metric_code']}")
+        full_period_total_cents += full_cents
+
+        full_dollars = full_cents / 100.0
+        prorated_dollars = round(full_dollars * proration_ratio, 2)
+        tax_dollars = round(prorated_dollars * tax_rate, 2)
+
+        prorated_cents = int(round(prorated_dollars * 100))
+        line_tax_cents = int(round(tax_dollars * 100))
+        line_total_cents = prorated_cents + line_tax_cents
+        line_credit_sum += line_total_cents
+
+        prorated_lines.append(
+            {
+                "metric_code": str(item["metric_code"]),
+                "prorated_cents": prorated_cents,
+                "tax_cents": line_tax_cents,
+                "total_cents": line_total_cents,
+            }
+        )
+
+    aggregate_full_dollars = full_period_total_cents / 100.0
+    subtotal_dollars = round(aggregate_full_dollars * proration_ratio, 2)
+    subtotal_cents = int(round(subtotal_dollars * 100))
+    tax_cents = int(round(round(subtotal_dollars * tax_rate, 2) * 100))
+    total_cents = subtotal_cents + tax_cents
+
+    return {
+        "lines": prorated_lines,
+        "subtotal_cents": subtotal_cents,
+        "tax_cents": tax_cents,
+        "total_cents": total_cents,
+        "ledger_debits_cents": total_cents,
+        "ledger_credits_cents": line_credit_sum,
+    }
+
+
+def slice_billing_window(
+    start_date: str,
+    num_days: int,
+    tz_name: str = "America/New_York",
+) -> list[tuple[str, str]]:
+    """Slice a multi-day tenant billing span into half-open UTC ISO-8601 daily windows."""
+    if num_days <= 0:
+        raise ValueError(f"num_days must be positive, got {num_days}")
+
+    base_day = date.fromisoformat(start_date)
+    tenant_tz = ZoneInfo(tz_name)
+    windows: list[tuple[str, str]] = []
+
+    for day_offset in range(num_days):
+        current_day = base_day + timedelta(days=day_offset)
+        local_midnight = datetime(
+            current_day.year,
+            current_day.month,
+            current_day.day,
+            0,
+            0,
+            0,
+            tzinfo=tenant_tz,
+        )
+        window_start_utc = local_midnight.astimezone(timezone.utc)
+        window_end_utc = window_start_utc + timedelta(days=1)
+        windows.append((_format_utc_iso(window_start_utc), _format_utc_iso(window_end_utc)))
+
+    return windows
+
+
+def filter_events_in_windows(
+    events: list[dict[str, Any]],
+    windows: list[tuple[str, str]],
+) -> dict[int, list[dict[str, Any]]]:
+    """Bucket usage event records into half-open UTC billing windows."""
+    bucketed: dict[int, list[dict[str, Any]]] = {idx: [] for idx in range(len(windows))}
+    for ev in events:
+        ts = str(ev["occurred_at"])
+        for idx, (start_iso, end_iso) in enumerate(windows):
+            if start_iso <= ts < end_iso:
+                bucketed[idx].append(ev)
+    return bucketed
 
 
 def compute_tiered_charge(
